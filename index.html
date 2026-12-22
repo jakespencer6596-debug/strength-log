@@ -323,13 +323,13 @@ function defaults(){
   mk("pushups","Push-ups","bw",0);mk("pushdown","Rope triceps pushdown","weight",5);mk("face_pull","Rope face pull","weight",5);
   mk("pulldown","Lat pulldown","weight",5);mk("wide_row","Wide-grip cable row","weight",5);mk("cable_curl","Cable curl","weight",5);
   mk("sh_fly","Dumbbell shoulder fly","weight",5);mk("leg_curl","Leg curl","weight",5);
-  mk("hip_thrust","Barbell hip thrust","weight",10);mk("inc_press","Incline dumbbell press","weight",5);mk("rear_cable","Cable rear delt fly","weight",5);
+  mk("hip_abd","Hip abduction machine","weight",5);mk("inc_press","Incline dumbbell press","weight",5);mk("rear_cable","Cable rear delt fly","weight",5);
   mk("pullups","Pull-ups","bwplus",5);mk("leg_ext","Leg extension","weight",5);
   const S=(e,sets,lo,hi,rest,ss)=>({id:uid(),e,sets,lo,hi,rest,ss:ss||"",note:""});
-  return {v:2,planRev:2,ex,sessions:[],settings:{goal:3,lastBackup:null},profile:null,food:{days:{},saved:{}},bw:[],workouts:[
+  return {v:2,planRev:3,ex,sessions:[],settings:{goal:3,lastBackup:null},profile:null,food:{days:{},saved:{}},bw:[],workouts:[
     {id:"A",label:"A",name:"Push and legs",slots:[S("db_bench",4,5,6,120),S("goblet",4,8,10,120),S("cable_row",3,8,10,0,"A"),S("pushups",3,0,0,90,"A"),S("pushdown",3,10,12,0,"B"),S("face_pull",3,15,15,60,"B")]},
     {id:"B",label:"B",name:"Pull and legs",slots:[S("pulldown",4,6,8,120),S("leg_ext",3,10,12,90),S("wide_row",3,8,10,0,"A"),S("cable_curl",3,10,12,90,"A"),S("sh_fly",3,12,15,60),S("leg_curl",3,10,12,75)]},
-    {id:"C",label:"C",name:"Glutes and upper",slots:[S("hip_thrust",4,6,8,120),S("inc_press",4,6,8,120),S("sh_fly",3,12,15,60),S("rear_cable",3,12,15,60),S("pullups",3,1,8,90),S("leg_ext",3,12,15,60)]}
+    {id:"C",label:"C",name:"Glutes and upper",slots:[S("inc_press",4,6,8,120),S("hip_abd",3,12,15,60),S("sh_fly",3,12,15,60),S("rear_cable",3,12,15,60),S("pullups",3,1,8,90),S("leg_ext",3,12,15,60)]}
   ]};
 }
 
@@ -339,9 +339,13 @@ let D=load();
 let draft=(()=>{try{const d=JSON.parse(localStorage.getItem(KD)||"null");if(d&&typeof d==="object"&&d.w)return d}catch(e){}return null})()||{wid:null,auto:true,date:today(),editing:null,w:{}};
 let ui={tab:"log",planW:null,open:null,sel:null,metric:"top",fdate:today()},curW=null,saveT=null;
 function migrate(){
-  if((D.planRev||1)>=2)return;
-  try{localStorage.setItem(K+"-before-update",JSON.stringify(D))}catch(e){}
+  const rev=D.planRev||1;if(rev>=3)return;
+  try{localStorage.setItem(K+"-before-rev"+rev,JSON.stringify(D))}catch(e){}
   const add=(id,name,inc)=>{if(!D.ex[id])D.ex[id]={name,type:"weight",inc,per:""}};
+  if(rev<3){add("hip_abd","Hip abduction machine",5);
+    for(const w of D.workouts){for(const s of w.slots)if(s.e==="hip_thrust"){s.e="hip_abd";s.id=uid();Object.assign(s,{sets:3,lo:12,hi:15,rest:60,ss:""})}
+      const a=w.slots.findIndex(s=>s.e==="hip_abd"),b=w.slots.findIndex(s=>s.e==="inc_press");if(a===0&&b===1)w.slots.splice(0,2,w.slots[1],w.slots[0])}}
+  if(rev>=2){D.planRev=3;draft.w={};return}
   add("leg_ext","Leg extension",5);add("wide_row","Wide-grip cable row",5);add("cable_curl","Cable curl",5);add("rear_cable","Cable rear delt fly",5);
   for(const w of D.workouts){
     const swap=(from,to,patch)=>{let hit=false;for(const s of w.slots)if(s.e===from){s.e=to;s.id=uid();Object.assign(s,patch||{});hit=true}return hit};
@@ -349,7 +353,7 @@ function migrate(){
     const a=swap("cs_row","wide_row"),b=swap("inc_curl","cable_curl",{rest:90}),c=swap("rear_fly","rear_cable",{ss:"",rest:60});
     if(a||b||c)for(const s of w.slots)if(s.e==="sh_fly"&&s.ss){s.ss="";if(!s.rest)s.rest=60}
   }
-  D.planRev=2;draft.w={};
+  D.planRev=3;draft.w={};
 }
 function norm(){
   D.settings=Object.assign({goal:3,lastBackup:null},D.settings||{});
